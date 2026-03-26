@@ -16,7 +16,7 @@ const ConvertQuerySchema = z.object({
   format: z.enum(["mp3", "wav", "ogg"]).default("mp3"),
   voice: z.string().optional(),
   speed: z.coerce.number().min(0.25).max(4).default(1.0),
-  provider: z.enum(["openai", "elevenlabs", "google"]).optional(),
+  provider: z.enum(["openai", "elevenlabs", "google", "kokoro"]).optional(),
 });
 
 export async function registerRoutes(app: FastifyInstance) {
@@ -176,9 +176,19 @@ export async function registerRoutes(app: FastifyInstance) {
   // ── GET /formats ──────────────────────────────────────────────────────────
   app.get("/formats", async () => ({
     formats: OUTPUT_FORMATS,
-    providers: ["openai", "elevenlabs", "google"],
+    providers: ["openai", "elevenlabs", "google", "kokoro"],
     currentProvider: config.tts.provider,
   }));
+
+  // ── GET /health/kokoro ────────────────────────────────────────────────────
+  app.get("/health/kokoro", async (_request, reply) => {
+    const { KokoroTTSProvider } = await import("../providers/kokoro.js");
+    const kokoro = new KokoroTTSProvider();
+    const result = await kokoro.healthCheck();
+    return reply
+      .code(result.ok ? 200 : 503)
+      .send({ ...result, baseUrl: config.kokoro.baseUrl });
+  });
 
   // ── GET /health ───────────────────────────────────────────────────────────
   app.get("/health", async () => ({ status: "ok", timestamp: new Date().toISOString() }));

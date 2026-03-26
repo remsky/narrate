@@ -18,7 +18,13 @@ export const config = {
   },
 
   tts: {
-    provider: getEnv("TTS_PROVIDER", "openai") as "openai" | "elevenlabs" | "google",
+    provider: getEnv("TTS_PROVIDER", "openai") as "openai" | "elevenlabs" | "google" | "kokoro",
+  },
+
+  kokoro: {
+    baseUrl: getEnv("KOKORO_BASE_URL", "http://localhost:8880"),
+    // Default voice — see full list in providers/kokoro.ts
+    voice: getEnv("KOKORO_VOICE", "af_bella"),
   },
 
   openai: {

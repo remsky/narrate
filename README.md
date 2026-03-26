@@ -45,7 +45,15 @@ cp .env.example .env
 # Edit .env and set your TTS provider API key
 ```
 
-### Minimum `.env` for OpenAI (recommended to start)
+### Minimum `.env` for Kokoro (free, local — recommended)
+
+```env
+TTS_PROVIDER=kokoro
+KOKORO_BASE_URL=http://localhost:8880   # default, change if needed
+KOKORO_VOICE=af_bella
+```
+
+### Minimum `.env` for OpenAI
 
 ```env
 TTS_PROVIDER=openai
@@ -168,7 +176,46 @@ curl -o my-book.mp3 http://localhost:3000/download/abc-123
 
 ## Provider Notes
 
-### OpenAI TTS (recommended to start)
+### Kokoro (local, free — recommended)
+- Runs entirely on your machine, no API key, no cost per character
+- Quality rivals paid providers, especially `af_bella` and `bm_george`
+- Requires a running [kokoro-fastapi](https://github.com/remsky/kokoro-fastapi) server
+
+**Setup (pick one):**
+
+```bash
+# Option A — Python (CPU)
+pip install kokoro-fastapi
+python -m kokoro_fastapi
+
+# Option B — Docker CPU
+docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest
+
+# Option C — Docker GPU (much faster for long books)
+docker run --gpus all -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-gpu:latest
+```
+
+Available voices:
+
+| ID | Name | Accent |
+|---|---|---|
+| `af_bella` | Bella | American Female |
+| `af_nicole` | Nicole | American Female |
+| `af_sarah` | Sarah | American Female |
+| `af_sky` | Sky | American Female |
+| `am_adam` | Adam | American Male |
+| `am_michael` | Michael | American Male |
+| `bf_emma` | Emma | British Female |
+| `bf_isabella` | Isabella | British Female |
+| `bm_george` | George | British Male |
+| `bm_lewis` | Lewis | British Male |
+
+Check the server is reachable before converting:
+```bash
+curl http://localhost:3000/health/kokoro
+```
+
+### OpenAI TTS
 - Models: `tts-1` (faster, cheaper) or `tts-1-hd` (higher quality)
 - Voices: `alloy`, `echo`, `fable`, `onyx`, `nova`, `shimmer`
 - ~$0.015 per 1K characters (`tts-1-hd`)

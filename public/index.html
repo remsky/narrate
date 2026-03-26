@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Narrate — PDF & EPUB to Audio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0e0e0e;
+      --surface:  #161616;
+      --border:   #2a2a2a;
+      --border-hi:#3d3d3d;
+      --text:     #e8e4dc;
+      --muted:    #6b6760;
+      --accent:   #c8a96e;
+      --accent-lo:#c8a96e22;
+      --danger:   #c0614a;
+      --success:  #5a9e6f;
+      --mono:     'DM Mono', monospace;
+      --serif:    'DM Serif Display', serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* ── Layout ── */
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 48px 0 40px;
+      border-bottom: 1px solid var(--border);
+    }
+    .wordmark {
+      font-family: var(--serif);
+      font-size: 32px;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .wordmark em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .tagline {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Main ── */
+    main { padding: 40px 0; }
+
+    /* ── Upload zone ── */
+    .drop-zone {
+      position: relative;
+      border: 1px dashed var(--border-hi);
+      border-radius: 4px;
+      padding: 56px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-lo);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .drop-icon {
+      font-size: 28px;
+      margin-bottom: 14px;
+      display: block;
+      opacity: 0.5;
+    }
+    .drop-label {
+      font-family: var(--serif);
+      font-size: 20px;
+      color: var(--text);
+      display: block;
+      margin-bottom: 6px;
+    }
+    .drop-hint {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+    .drop-zone.has-file .drop-label { color: var(--accent); }
+    .drop-zone.has-file .drop-icon  { opacity: 1; }
+
+    /* ── Options row ── */
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .field select,
+    .field input[type="range"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 3px;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .field select:focus,
+    .field select:hover { border-color: var(--border-hi); outline: none; }
+    .field input[type="range"] {
+      padding: 0;
+      height: 28px;
+      accent-color: var(--accent);
+      border: none;
+      background: transparent;
+    }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .speed-val {
+      font-size: 11px;
+      color: var(--accent);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* ── Submit button ── */
+    .btn-convert {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.12s, transform 0.1s;
+    }
+    .btn-convert:hover:not(:disabled) { opacity: 0.88; }
+    .btn-convert:active:not(:disabled) { transform: scale(0.995); }
+    .btn-convert:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 40px 0;
+    }
+
+    /* ── Jobs list ── */
+    .jobs-heading {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .jobs-empty {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 20px 0;
+    }
+    .job-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px 20px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+    .job-card:hover { border-color: var(--border-hi); }
+    .job-card.is-done  { border-left: 2px solid var(--success); }
+    .job-card.is-error { border-left: 2px solid var(--danger); }
+    .job-card.is-active { border-left: 2px solid var(--accent); }
+
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .job-filename {
+      font-family: var(--serif);
+      font-size: 15px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .job-badge {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-queued     { background: #2a2a2a; color: var(--muted); }
+    .badge-extracting,
+    .badge-converting,
+    .badge-merging    { background: var(--accent-lo); color: var(--accent); }
+    .badge-done       { background: #1a2e22; color: var(--success); }
+    .badge-error      { background: #2e1a1a; color: var(--danger); }
+
+    .job-meta {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 16px;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      margin-top: 10px;
+      height: 2px;
+      background: var(--border);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 1px;
+      transition: width 0.4s ease;
+    }
+    .progress-bar.done    { background: var(--success); }
+    .progress-bar.errored { background: var(--danger); }
+
+    .job-message {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .job-error-msg {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--danger);
+    }
+
+    /* ── Download button ── */
+    .btn-download {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 7px 14px;
+      border: 1px solid var(--success);
+      border-radius: 3px;
+      color: var(--success);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: background 0.12s, color 0.12s;
+    }
+    .btn-download:hover {
+      background: var(--success);
+      color: #0e0e0e;
+    }
+
+    /* ── Spinner (pure CSS) ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--border-hi);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+
+    /* ── Pulse animation for active progress ── */
+    @keyframes pulse-bar {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.6; }
+    }
+    .progress-bar.pulsing { animation: pulse-bar 1.4s ease-in-out infinite; }
+
+    /* ── Footer ── */
+    footer {
+      padding: 20px 0 32px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .status-dot.online { background: var(--success); }
+
+    /* ── Page-load fade ── */
+    @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .shell { animation: fadein 0.35s ease both; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="wordmark">Nar<em>rate</em></div>
+    <div class="tagline">PDF &amp; EPUB → Audio · Powered by Kokoro</div>
+  </header>
+
+  <main>
+    <!-- ── Upload ── -->
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".pdf,.epub" />
+      <span class="drop-icon" id="dropIcon">◎</span>
+      <span class="drop-label" id="dropLabel">Drop a PDF or EPUB here</span>
+      <span class="drop-hint">or click to browse · max 100 MB</span>
+    </div>
+
+    <!-- ── Options ── -->
+    <div class="options">
+      <div class="field">
+        <label>Format</label>
+        <select id="optFormat">
+          <option value="mp3" selected>MP3</option>
+          <option value="wav">WAV</option>
+          <option value="ogg">OGG</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Voice</label>
+        <select id="optVoice">
+          <option value="af_bella">Bella · US Female</option>
+          <option value="af_nicole">Nicole · US Female</option>
+          <option value="af_sarah">Sarah · US Female</option>
+          <option value="af_sky">Sky · US Female</option>
+          <option value="am_adam">Adam · US Male</option>
+          <option value="am_michael">Michael · US Male</option>
+          <option value="bf_emma">Emma · UK Female</option>
+          <option value="bf_isabella">Isabella · UK Female</option>
+          <option value="bm_george">George · UK Male</option>
+          <option value="bm_lewis">Lewis · UK Male</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Speed</label>
+        <div class="speed-row">
+          <input type="range" id="optSpeed" min="0.5" max="2" step="0.05" value="1" />
+          <span class="speed-val" id="speedVal">1.0×</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-convert" id="btnConvert" disabled>Convert to Audio</button>
+
+    <!-- ── Jobs ── -->
+    <div class="divider"></div>
+    <div class="jobs-heading">Conversion Queue</div>
+    <div id="jobList">
+      <div class="jobs-empty" id="emptyState">No conversions yet.</div>
+    </div>
+  </main>
+
+  <footer>
+    <span>
+      <span class="status-dot" id="kokoroDot"></span>
+      <span id="kokoroStatus">Checking Kokoro…</span>
+    </span>
+    <span>localhost:3000</span>
+  </footer>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+const API = '';  // same origin
+let selectedFile = null;
+const activePolls = new Map(); // jobId → intervalId
+
+// ── DOM refs ───────────────────────────────────────────────────────────────────
+const dropZone   = document.getElementById('dropZone');
+const fileInput  = document.getElementById('fileInput');
+const dropIcon   = document.getElementById('dropIcon');
+const dropLabel  = document.getElementById('dropLabel');
+const btnConvert = document.getElementById('btnConvert');
+const jobList    = document.getElementById('jobList');
+const emptyState = document.getElementById('emptyState');
+const speedInput = document.getElementById('optSpeed');
+const speedVal   = document.getElementById('speedVal');
+const kokoroDot  = document.getElementById('kokoroDot');
+const kokoroStatus = document.getElementById('kokoroStatus');
+
+// ── File selection ─────────────────────────────────────────────────────────────
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files?.[0];
+  if (file) selectFile(file);
+});
+
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) selectFile(file);
+});
+
+function selectFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext !== 'pdf' && ext !== 'epub') {
+    alert('Please select a .pdf or .epub file.');
+    return;
+  }
+  selectedFile = file;
+  dropZone.classList.add('has-file');
+  dropIcon.textContent = ext === 'pdf' ? '⬡' : '◈';
+  dropLabel.textContent = file.name;
+  btnConvert.disabled = false;
+}
+
+// ── Speed slider ───────────────────────────────────────────────────────────────
+speedInput.addEventListener('input', () => {
+  speedVal.textContent = parseFloat(speedInput.value).toFixed(2).replace(/0$/, '') + '×';
+});
+
+// ── Convert ────────────────────────────────────────────────────────────────────
+btnConvert.addEventListener('click', async () => {
+  if (!selectedFile) return;
+
+  btnConvert.disabled = true;
+  btnConvert.textContent = 'Uploading…';
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('format', document.getElementById('optFormat').value);
+  fd.append('voice', document.getElementById('optVoice').value);
+  fd.append('speed', speedInput.value);
+
+  try {
+    const res = await fetch(`${API}/convert`, { method: 'POST', body: fd });
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+    const { jobId } = await res.json();
+    addJobCard(jobId, selectedFile.name);
+    startPolling(jobId);
+    // Reset UI
+    selectedFile = null;
+    dropZone.classList.remove('has-file');
+    dropIcon.textContent = '◎';
+    dropLabel.textContent = 'Drop a PDF or EPUB here';
+    fileInput.value = '';
+  } catch (err) {
+    alert(`Upload failed: ${err.message}`);
+  } finally {
+    btnConvert.disabled = false;
+    btnConvert.textContent = 'Convert to Audio';
+  }
+});
+
+// ── Job card ───────────────────────────────────────────────────────────────────
+function addJobCard(jobId, filename) {
+  emptyState.style.display = 'none';
+
+  const card = document.createElement('div');
+  card.className = 'job-card is-active';
+  card.id = `job-${jobId}`;
+  card.innerHTML = `
+    <div class="job-top">
+      <div class="job-filename">${escHtml(filename)}</div>
+      <span class="job-badge badge-queued" id="badge-${jobId}">Queued</span>
+    </div>
+    <div class="job-meta">
+      <span id="meta-id-${jobId}">${jobId.slice(0, 8)}…</span>
+      <span id="meta-chunks-${jobId}"></span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar pulsing" id="bar-${jobId}" style="width:2%"></div>
+    </div>
+    <div class="job-message" id="msg-${jobId}">Queued</div>
+  `;
+  jobList.prepend(card);
+}
+
+function updateJobCard(jobId, data) {
+  const card   = document.getElementById(`job-${jobId}`);
+  const badge  = document.getElementById(`badge-${jobId}`);
+  const bar    = document.getElementById(`bar-${jobId}`);
+  const msg    = document.getElementById(`msg-${jobId}`);
+  const chunks = document.getElementById(`meta-chunks-${jobId}`);
+  if (!card) return;
+
+  // Badge
+  const labelMap = {
+    queued: 'Queued', extracting: 'Extracting',
+    converting: 'Converting', merging: 'Merging',
+    done: 'Done', error: 'Error',
+  };
+  badge.textContent = labelMap[data.status] ?? data.status;
+  badge.className = `job-badge badge-${data.status}`;
+
+  // Card border class
+  card.className = 'job-card ' + (
+    data.status === 'done'  ? 'is-done'  :
+    data.status === 'error' ? 'is-error' : 'is-active'
+  );
+
+  // Progress bar
+  bar.style.width = `${data.progress}%`;
+  bar.className = 'progress-bar' +
+    (data.status === 'done'  ? ' done'    : '') +
+    (data.status === 'error' ? ' errored' : '') +
+    (['queued','extracting','converting','merging'].includes(data.status) ? ' pulsing' : '');
+
+  // Chunk count
+  if (data.totalChunks) {
+    chunks.textContent = `${data.completedChunks ?? 0} / ${data.totalChunks} chunks`;
+  }
+
+  // Message / error
+  if (data.status === 'error') {
+    msg.className = 'job-error-msg';
+    msg.textContent = data.error ?? 'An unknown error occurred.';
+  } else {
+    msg.className = 'job-message';
+    msg.textContent = data.message ?? '';
+  }
+
+  // Download button
+  if (data.status === 'done' && data.downloadUrl && !card.querySelector('.btn-download')) {
+    const a = document.createElement('a');
+    a.href = data.downloadUrl;
+    a.className = 'btn-download';
+    a.textContent = '↓ Download Audio';
+    a.download = '';
+    card.appendChild(a);
+  }
+}
+
+// ── Polling ────────────────────────────────────────────────────────────────────
+function startPolling(jobId) {
+  const interval = setInterval(async () => {
+    try {
+      const res = await fetch(`${API}/jobs/${jobId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      updateJobCard(jobId, data);
+      if (data.status === 'done' || data.status === 'error') {
+        clearInterval(interval);
+        activePolls.delete(jobId);
+      }
+    } catch { /* network hiccup — keep polling */ }
+  }, 1200);
+  activePolls.set(jobId, interval);
+}
+
+// ── Kokoro health check ────────────────────────────────────────────────────────
+async function checkKokoro() {
+  try {
+    const res = await fetch(`${API}/health/kokoro`);
+    const data = await res.json();
+    if (data.ok) {
+      kokoroDot.className = 'status-dot online';
+      kokoroStatus.textContent = 'Kokoro online';
+    } else {
+      kokoroDot.className = 'status-dot';
+      kokoroStatus.textContent = 'Kokoro offline — start the server';
+    }
+  } catch {
+    kokoroDot.className = 'status-dot';
+    kokoroStatus.textContent = 'Kokoro unreachable';
+  }
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+checkKokoro();
+setInterval(checkKokoro, 30_000);
+</script>
+</body>
+</html>

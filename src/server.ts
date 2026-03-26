@@ -1,9 +1,14 @@
 import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import cors from "@fastify/cors";
+import staticFiles from "@fastify/static";
+import { fileURLToPath } from "url";
+import path from "path";
 import { config } from "./config.js";
 import { registerRoutes } from "./routes/index.js";
 import { jobStore } from "./utils/jobStore.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 async function bootstrap() {
   const app = Fastify({
@@ -17,6 +22,12 @@ async function bootstrap() {
 
   // ── Plugins ──────────────────────────────────────────────────────────────
   await app.register(cors, { origin: true });
+
+  // Serve the UI from /public at the root
+  await app.register(staticFiles, {
+    root: path.join(__dirname, "../public"),
+    prefix: "/",
+  });
 
   await app.register(multipart, {
     limits: {
