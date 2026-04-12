@@ -5,47 +5,41 @@ import { config } from "../config.js";
  * character limit. We never cut mid-sentence.
  */
 export function chunkText(text: string, maxChars = config.chunking.chunkSize): string[] {
-  // Normalize whitespace
   const normalized = text
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-  if (normalized.length <= maxChars) return [normalized];
+  if (normalized.length <= maxChars) return normalized ? [normalized] : [];
 
-  const chunks: string[] = [];
-  // Split on sentence endings followed by whitespace or end of string
-  const sentences = normalized.match(/[^.!?]+[.!?]+[\s]*/g) ?? [normalized];
-
-  let current = "";
-  for (const sentence of sentences) {
-    if ((current + sentence).length > maxChars) {
-      if (current.trim()) chunks.push(current.trim());
-      // If a single sentence exceeds maxChars, hard-split it on word boundaries
-      if (sentence.length > maxChars) {
-        const words = sentence.split(" ");
-        let wordChunk = "";
-        for (const word of words) {
-          if ((wordChunk + " " + word).length > maxChars) {
-            if (wordChunk.trim()) chunks.push(wordChunk.trim());
-            wordChunk = word;
-          } else {
-            wordChunk = wordChunk ? wordChunk + " " + word : word;
-          }
-        }
-        current = wordChunk;
+  // Pack tokens into chunks, flushing when the next token would overflow.
+  // `join` controls the separator used when appending to the current chunk.
+  function accumulate(tokens: string[], join: string): string[] {
+    const result: string[] = [];
+    let current = "";
+    for (const token of tokens) {
+      const candidate = current ? current + join + token : token;
+      if (candidate.length > maxChars) {
+        if (current) result.push(current.trim());
+        current = token;
       } else {
-        current = sentence;
+        current = candidate;
       }
-    } else {
-      current = current ? current + sentence : sentence;
     }
+    if (current.trim()) result.push(current.trim());
+    return result;
   }
 
-  if (current.trim()) chunks.push(current.trim());
+  const sentences = normalized.match(/[^.!?]+[.!?]+[\s]*/g) ?? [normalized];
 
-  return chunks.filter((c) => c.length > 0);
+  // For sentences that already fit, accumulate normally.
+  // For oversized sentences, word-split them first, then accumulate the words.
+  const expanded = sentences.flatMap((s) =>
+    s.length > maxChars ? accumulate(s.split(" "), " ") : [s]
+  );
+
+  return accumulate(expanded, "").filter((c) => c.length > 0);
 }
 
 /**
