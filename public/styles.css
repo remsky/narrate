@@ -1,0 +1,338 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0e0e0e;
+      --surface:  #161616;
+      --border:   #2a2a2a;
+      --border-hi:#3d3d3d;
+      --text:     #e8e4dc;
+      --muted:    #6b6760;
+      --accent:   #c8a96e;
+      --accent-lo:#c8a96e22;
+      --danger:   #c0614a;
+      --success:  #5a9e6f;
+      --mono:     'DM Mono', monospace;
+      --serif:    'DM Serif Display', serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* ── Layout ── */
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 48px 0 40px;
+      border-bottom: 1px solid var(--border);
+    }
+    .wordmark {
+      font-family: var(--serif);
+      font-size: 32px;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .wordmark em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .tagline {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Main ── */
+    main { padding: 40px 0; }
+
+    /* ── Upload zone ── */
+    .drop-zone {
+      position: relative;
+      border: 1px dashed var(--border-hi);
+      border-radius: 4px;
+      padding: 56px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-lo);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .drop-icon {
+      font-size: 28px;
+      margin-bottom: 14px;
+      display: block;
+      opacity: 0.5;
+    }
+    .drop-label {
+      font-family: var(--serif);
+      font-size: 20px;
+      color: var(--text);
+      display: block;
+      margin-bottom: 6px;
+    }
+    .drop-hint {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+    .drop-zone.has-file .drop-label { color: var(--accent); }
+    .drop-zone.has-file .drop-icon  { opacity: 1; }
+
+    /* ── Options row ── */
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .field select,
+    .field input[type="range"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 3px;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .field select:focus,
+    .field select:hover { border-color: var(--border-hi); outline: none; }
+    .field input[type="range"] {
+      padding: 0;
+      height: 28px;
+      accent-color: var(--accent);
+      border: none;
+      background: transparent;
+    }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .speed-val {
+      font-size: 11px;
+      color: var(--accent);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* ── Submit button ── */
+    .btn-convert {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.12s, transform 0.1s;
+    }
+    .btn-convert:hover:not(:disabled) { opacity: 0.88; }
+    .btn-convert:active:not(:disabled) { transform: scale(0.995); }
+    .btn-convert:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 40px 0;
+    }
+
+    /* ── Jobs list ── */
+    .jobs-heading {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .jobs-empty {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 20px 0;
+    }
+    .job-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px 20px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+    .job-card:hover { border-color: var(--border-hi); }
+    .job-card.is-done  { border-left: 2px solid var(--success); }
+    .job-card.is-error { border-left: 2px solid var(--danger); }
+    .job-card.is-active { border-left: 2px solid var(--accent); }
+
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .job-filename {
+      font-family: var(--serif);
+      font-size: 15px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .job-badge {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-queued     { background: #2a2a2a; color: var(--muted); }
+    .badge-extracting,
+    .badge-converting,
+    .badge-merging    { background: var(--accent-lo); color: var(--accent); }
+    .badge-done       { background: #1a2e22; color: var(--success); }
+    .badge-error      { background: #2e1a1a; color: var(--danger); }
+
+    .job-meta {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 16px;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      margin-top: 10px;
+      height: 2px;
+      background: var(--border);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 1px;
+      transition: width 0.4s ease;
+    }
+    .progress-bar.done    { background: var(--success); }
+    .progress-bar.errored { background: var(--danger); }
+
+    .job-message {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .job-error-msg {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--danger);
+    }
+
+    /* ── Download button ── */
+    .btn-download {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 7px 14px;
+      border: 1px solid var(--success);
+      border-radius: 3px;
+      color: var(--success);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: background 0.12s, color 0.12s;
+    }
+    .btn-download:hover {
+      background: var(--success);
+      color: #0e0e0e;
+    }
+
+    /* ── Spinner (pure CSS) ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--border-hi);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+
+    /* ── Pulse animation for active progress ── */
+    @keyframes pulse-bar {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.6; }
+    }
+    .progress-bar.pulsing { animation: pulse-bar 1.4s ease-in-out infinite; }
+
+    /* ── Footer ── */
+    footer {
+      padding: 20px 0 32px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .status-dot.online { background: var(--success); }
+
+    /* ── Page-load fade ── */
+    @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .shell { animation: fadein 0.35s ease both; }
