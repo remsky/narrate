@@ -2,6 +2,8 @@
 
 A Fastify REST API that converts PDF and EPUB files to natural-sounding audio using AI TTS. Supports **OpenAI TTS**, **ElevenLabs**, and **Google Cloud TTS** — switch providers by changing a single env var.
 
+![screenshot](screenshot.png)
+
 ---
 
 ## Features
