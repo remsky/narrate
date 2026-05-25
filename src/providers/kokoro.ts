@@ -75,11 +75,16 @@ export class KokoroTTSProvider implements TTSProvider {
         signal: AbortSignal.timeout(3000),
       });
       if (response.ok) {
-        const data = (await response.json()) as { voices?: string[] };
+        // Kokoro-FastAPI v0.4.0+ returns [{id, name}]; older versions returned strings.
+        const data = (await response.json()) as {
+          voices?: Array<string | { id?: string; name?: string }>;
+        };
         if (Array.isArray(data.voices)) {
-          return data.voices.map((id) => {
+          return data.voices.map((entry) => {
+            const id = typeof entry === "string" ? entry : (entry.id ?? entry.name ?? "");
+            const name = typeof entry === "string" ? entry : (entry.name ?? id);
             const known = KOKORO_VOICES.find((v) => v.id === id);
-            return known ?? { id, name: id };
+            return known ?? { id, name };
           });
         }
       }
